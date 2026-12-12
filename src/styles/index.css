@@ -1,0 +1,58 @@
+/*
+ * Ordem das camadas: o CSS antigo (telas simuladas) fica abaixo das utilidades do Tailwind.
+ * Ele zera margin/padding de tudo com `*`; fora de camada, isso anularia p-4, m-2 etc.
+ * O preflight do Tailwind não é carregado: o reset do legado já cumpre esse papel
+ * e as telas antigas dependem dele.
+ */
+@layer theme, base, legacy, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import './legacy.css' layer(legacy);
+@import './light.css' layer(legacy);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+
+/* só o código novo é lido em busca de classes (o legado tem nomes como "hidden" e "flex") */
+@source '../app';
+@source '../App.tsx';
+
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --color-brand-900: #1e5631;
+  --color-brand-700: #4c9a2a;
+  --color-brand-500: #76ba1b;
+  --color-brand-400: #a4de02;
+  --color-brand-200: #acdf87;
+  --color-brand-50: #eaf5e3;
+  --color-ink: #0e1411;
+}
+
+@layer components {
+  .icon {
+    font-family: 'Material Symbols Rounded';
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    user-select: none;
+  }
+  .icon-fill {
+    font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  }
+  /* monitor simulado: altura fixa que antes vinha de .wrap.full */
+  .demo-wide #stage .pdv {
+    height: 720px;
+  }
+  .demo-stage #stage {
+    position: static;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
