@@ -1,7 +1,7 @@
 import { Icon } from './Icon';
 import { href } from './route';
 
-const LOGO = '/favicon.png';
+export const LOGO = `${import.meta.env.BASE_URL}favicon.png`;
 
 export function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });

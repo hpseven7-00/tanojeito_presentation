@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AUDIENCES, COMPARE, FLOW, TOOLS, TRUST } from './content';
 import { Icon } from './Icon';
 import { href } from './route';
-import { scrollToId, SiteHeader } from './SiteHeader';
+import { LOGO, scrollToId, SiteHeader } from './SiteHeader';
 
 function CtaButton({ big }: { big?: boolean }) {
   return (
@@ -282,7 +282,7 @@ export function SiteFooter() {
     <footer className="border-t border-stone-200 px-5 py-8">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 text-sm text-stone-500">
         <span className="flex items-center gap-2">
-          <img src="/favicon.png" alt="" className="size-6 rounded-md" />
+          <img src={LOGO} alt="" className="size-6 rounded-md" />
           <b className="text-ink">Tá No Jeito</b>
         </span>
         <span>Lojas, preços, pessoas e pagamentos da demonstração são fictícios.</span>
