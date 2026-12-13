@@ -1,3 +1,10 @@
+/**
+ * ESTADO E AÇÕES DO PAINEL DA PLATAFORMA
+ *
+ * adminStore guarda o estado (começa com initialAdminState de data.ts).
+ * adminActions(api) reúne tudo o que os botões fazem: cada ação altera o estado
+ * e, quando for o caso, mostra um aviso (toast) e marca a tarefa da demonstração.
+ */
 import type { LegacyApi } from '../../bridge';
 import { createStore, useStore } from '../../lib/store';
 import {

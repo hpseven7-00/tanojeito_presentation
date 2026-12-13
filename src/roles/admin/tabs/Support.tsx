@@ -1,3 +1,4 @@
+/** ABA "SUPORTE": chamados de lojistas, clientes e entregadores, com chat e respostas prontas. */
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { QUICK_REPLIES, type AdminState, type TicketFilter, type TicketType } from '../data';
 import type { AdminActions } from '../store';

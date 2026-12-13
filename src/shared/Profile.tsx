@@ -1,3 +1,9 @@
+/**
+ * TELA DE PERFIL (compartilhada entre os painéis)
+ *
+ * Mostra os dados da pessoa (nome, cargo, estatísticas, contato) e as opções de
+ * aparência do painel: modo claro/escuro e cor de destaque (ver shared/theme.ts).
+ */
 import type { CSSProperties } from 'react';
 import { bridge, type LegacyApi, type RoleKey } from '../bridge';
 import { createStore, useStore } from '../lib/store';

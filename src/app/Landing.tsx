@@ -1,9 +1,22 @@
+/**
+ * PÁGINA INICIAL / APRESENTAÇÃO (#/)
+ *
+ * Página de vendas do produto. Seções, de cima para baixo:
+ *   1. Herói (título grande + painel ilustrativo)
+ *   2. Como funciona (o caminho do pedido em 5 passos)
+ *   3. Benefícios (abas: dono, cliente, entregador...)
+ *   4. Antes e depois (caderno × sistema)
+ *   5. Confiança (LGPD, registro, suporte)
+ *   6. Chamada final + rodapé
+ * Os textos ficam em content.ts.
+ */
 import { useState } from 'react';
 import { AUDIENCES, COMPARE, FLOW, TOOLS, TRUST } from './content';
 import { Icon } from './Icon';
 import { href } from './route';
 import { LOGO, scrollToId, SiteHeader } from './SiteHeader';
 
+/** Botão verde "Fazer a demonstração" (leva para #/demo). `big` = versão maior. */
 function CtaButton({ big }: { big?: boolean }) {
   return (
     <a
@@ -18,12 +31,14 @@ function CtaButton({ big }: { big?: boolean }) {
   );
 }
 
+/** Texto pequeno em verde e maiúsculas que fica acima dos títulos das seções. */
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="mb-3 text-xs font-bold uppercase tracking-[.14em] text-brand-700">{children}</p>;
 }
 
 /** Painel ilustrativo do herói: um resumo do que o dono vê. */
 function HeroMock() {
+  // Alturas (em %) das barrinhas do gráfico de vendas (a última fica destacada).
   const bars = [30, 52, 64, 72, 50, 38, 58, 76, 88, 100];
   return (
     <div className="relative mx-auto w-full max-w-md">
@@ -68,6 +83,7 @@ function HeroMock() {
           <span className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white">Criar promoção</span>
         </div>
       </div>
+      {/* "Notificações" flutuando ao redor do painel (só em telas maiores) */}
       <div className="absolute -left-8 bottom-28 hidden items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold shadow-lg sm:flex">
         <span className="grid size-7 place-items-center rounded-full bg-brand-50 text-brand-700">
           <Icon name="qr_code_2" className="text-base" />
@@ -84,6 +100,7 @@ function HeroMock() {
   );
 }
 
+/** Moldura padrão de uma seção: espaçamento e largura máxima. `id` serve para os links rolarem até ela. */
 function Section({ id, children, className = '' }: { id?: string; children: React.ReactNode; className?: string }) {
   return (
     <section id={id} className={`scroll-mt-20 px-5 py-20 sm:py-24 ${className}`}>
@@ -93,6 +110,7 @@ function Section({ id, children, className = '' }: { id?: string; children: Reac
 }
 
 export function Landing() {
+  // Aba selecionada na seção "Benefícios" (começa na primeira: Dono).
   const [aud, setAud] = useState(AUDIENCES[0].key);
   const cur = AUDIENCES.find((a) => a.key === aud)!;
 
@@ -171,6 +189,7 @@ export function Landing() {
             <Eyebrow>Benefícios</Eyebrow>
             <h2 className="m-0 text-4xl font-extrabold tracking-tight text-balance">Bom para quem vende, compra e trabalha.</h2>
           </div>
+          {/* Abas para trocar o público (Dono, Cliente...) */}
           <div role="tablist" className="flex flex-wrap gap-1 rounded-full border border-stone-200 bg-stone-50 p-1">
             {AUDIENCES.map((a) => (
               <button
@@ -224,6 +243,7 @@ export function Landing() {
             </div>
           ))}
         </div>
+        {/* Ferramentas que o sistema substitui (riscadas) → "Um só sistema" */}
         <div className="mt-10 flex flex-wrap items-center gap-3">
           <span className="text-sm font-semibold text-stone-500">Substitui:</span>
           {TOOLS.map((t) => (
@@ -277,6 +297,7 @@ export function Landing() {
   );
 }
 
+/** Rodapé com o logo e o aviso de que os dados são fictícios (usado também na escolha de demos). */
 export function SiteFooter() {
   return (
     <footer className="border-t border-stone-200 px-5 py-8">

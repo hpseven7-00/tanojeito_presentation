@@ -1,5 +1,11 @@
-/** Textos da página de apresentação. */
+/**
+ * TEXTOS DA PÁGINA DE APRESENTAÇÃO
+ *
+ * Só dados, nenhuma lógica: para mudar um texto da página inicial, mude aqui.
+ * Os ícones são nomes da fonte Material Symbols (ex.: 'shopping_cart').
+ */
 
+/** Seção "Como funciona": os 5 passos do pedido. [ícone, título, texto] */
 export const FLOW: [icon: string, title: string, text: string][] = [
   ['shopping_cart', 'Cliente pede', 'pelo app ou pelo WhatsApp'],
   ['point_of_sale', 'Caixa recebe', 'no balcão ou na retirada'],
@@ -8,6 +14,7 @@ export const FLOW: [icon: string, title: string, text: string][] = [
   ['monitoring', 'Dono acompanha', 'tudo num só painel'],
 ];
 
+/** Seção "Antes e depois": [como é hoje, como fica com o sistema] */
 export const COMPARE: [before: string, after: string][] = [
   ['Caderno de fiado que some e ninguém entende', 'Fiado digital com limite, saldo e lembrete'],
   ['Planilha de estoque desatualizada', 'Estoque atualizado a cada venda'],
@@ -17,6 +24,7 @@ export const COMPARE: [before: string, after: string][] = [
   ['Sem saber o lucro do mês', 'Lucro líquido calculado automaticamente'],
 ];
 
+/** Um público da seção "Benefícios" (uma aba). */
 export interface Audience {
   key: string;
   label: string;
@@ -25,6 +33,7 @@ export interface Audience {
   items: [icon: string, title: string, text: string][];
 }
 
+/** Abas da seção "Benefícios", cada uma com seus cartões. */
 export const AUDIENCES: Audience[] = [
   {
     key: 'dono',
@@ -80,8 +89,10 @@ export const AUDIENCES: Audience[] = [
   },
 ];
 
+/** Ferramentas que o sistema substitui (aparecem riscadas). */
 export const TOOLS = ['PDV', 'Planilha de estoque', 'Caderno de fiado', 'Atendimento no WhatsApp', 'App de delivery', 'Relatórios'];
 
+/** Seção de confiança (LGPD, registro, suporte). [ícone, título, texto] */
 export const TRUST: [icon: string, title: string, text: string][] = [
   ['gavel', 'De acordo com a LGPD', 'Dados pessoais tratados conforme a lei, com pedidos de correção e exclusão.'],
   ['receipt_long', 'Registro de tudo', 'Quem cancelou, quem deu desconto, quem abriu o caixa: fica gravado.'],

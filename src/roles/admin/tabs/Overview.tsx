@@ -1,3 +1,4 @@
+/** ABA "VISÃO GERAL": números principais, gráfico de pedidos por canal e cidades. */
 import { Fragment } from 'react';
 import type { AdminState } from '../data';
 import type { AdminActions } from '../store';

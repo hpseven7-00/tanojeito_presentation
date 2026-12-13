@@ -1,3 +1,4 @@
+/** ABA "AUDITORIA": disponibilidade dos serviços, segurança, registro de ações e pedidos da LGPD. */
 import type { AdminState } from '../data';
 import type { AdminActions } from '../store';
 import { Chip, Tag } from '../ui';

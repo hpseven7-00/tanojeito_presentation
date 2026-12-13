@@ -1,3 +1,9 @@
+/**
+ * PÁGINA DE UMA DEMONSTRAÇÃO (#/demo/dono, #/demo/caixa...)
+ *
+ * Mostra o cabeçalho, a lista de 4 tarefas do papel escolhido (com progresso)
+ * e, ao lado ou abaixo, a tela simulada (celular ou monitor) onde a pessoa interage.
+ */
 import { memo, type ReactNode } from 'react';
 import type { LegacySnapshot, Mission } from '../bridge';
 import { DEMOS, demoOf, type Demo } from './demos';
@@ -14,6 +20,10 @@ export const LegacyStage = memo(function LegacyStage({ hidden }: { hidden: boole
   return <section className="stage" id="stage" style={hidden ? { display: 'none' } : undefined} />;
 });
 
+/**
+ * Um item da lista de tarefas.
+ * Estados: 'done' (feita, verde com ✓), 'now' (a próxima, destacada) e 'todo' (ainda não).
+ */
 function TaskItem({ m, i, state, wide }: { m: Mission; i: number; state: 'done' | 'now' | 'todo'; wide: boolean }) {
   const base = 'flex gap-3 rounded-2xl border p-4 transition';
   const tone =
@@ -44,7 +54,9 @@ function TaskItem({ m, i, state, wide }: { m: Mission; i: number; state: 'done' 
   );
 }
 
+/** Cartão de parabéns quando as 4 tarefas terminam, com link para a próxima demonstração. */
 function Finished({ demo, wide }: { demo: Demo; wide: boolean }) {
+  // Próxima demonstração da lista (depois da última, volta para a primeira).
   const i = DEMOS.findIndex((d) => d.key === demo.key);
   const next = DEMOS[(i + 1) % DEMOS.length];
   return (
@@ -87,16 +99,17 @@ interface DemoViewProps {
 
 export function DemoView({ snap, hidden, reactStage }: DemoViewProps) {
   const api = snap?.api;
-  const role = api?.S.role ?? 'dn';
-  const demo = demoOf(role);
-  const wide = demo.wide;
-  const list = api?.MS[role] ?? [];
-  const n = list.filter((m) => api!.S.done.has(m[0])).length;
-  const next = list.find((m) => !api!.S.done.has(m[0]));
-  const finished = list.length > 0 && n === list.length;
+  const role = api?.S.role ?? 'dn'; // papel atual (padrão: dono)
+  const demo = demoOf(role); // textos e dados da demonstração desse papel
+  const wide = demo.wide; // true = monitor (layout largo); false = celular
+  const list = api?.MS[role] ?? []; // as 4 tarefas do papel
+  const n = list.filter((m) => api!.S.done.has(m[0])).length; // quantas já foram feitas
+  const next = list.find((m) => !api!.S.done.has(m[0])); // próxima tarefa a fazer
+  const finished = list.length > 0 && n === list.length; // terminou tudo?
 
   return (
     <div className={`min-h-screen bg-stone-50 text-ink ${hidden ? 'hidden' : ''}`}>
+      {/* Cabeçalho: voltar para a lista, nome do papel/aparelho e a marca */}
       <header className="sticky top-0 z-40 border-b border-stone-200/70 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5">
           <a
@@ -121,6 +134,7 @@ export function DemoView({ snap, hidden, reactStage }: DemoViewProps) {
         </div>
       </header>
 
+      {/* Corpo: no monitor, tarefas em cima e tela embaixo; no celular, tarefas ao lado */}
       <div
         className={`demo-stage mx-auto grid gap-8 px-5 py-8 ${
           wide ? 'demo-wide max-w-7xl' : 'max-w-5xl items-start lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14'
@@ -140,6 +154,7 @@ export function DemoView({ snap, hidden, reactStage }: DemoViewProps) {
           </div>
           {!wide && <p className="mt-3 mb-0 text-[15px] text-stone-600">{demo.summary}</p>}
 
+          {/* Lista das tarefas */}
           <ol className={`mt-5 list-none p-0 ${wide ? 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4' : 'space-y-3'}`}>
             {list.map((m, i) => (
               <TaskItem
@@ -165,6 +180,7 @@ export function DemoView({ snap, hidden, reactStage }: DemoViewProps) {
           )}
         </aside>
 
+        {/* Tela simulada: o palco legado OU o palco React (nunca os dois visíveis) */}
         <div className="min-w-0">
           <LegacyStage hidden={!!reactStage} />
           {reactStage}

@@ -1,3 +1,4 @@
+/** ABA "FINANCEIRO": receita por origem, planos, inadimplência e troca de período. */
 import { Fragment } from 'react';
 import { PERIODS, type AdminState, type Period } from '../data';
 import type { AdminActions } from '../store';

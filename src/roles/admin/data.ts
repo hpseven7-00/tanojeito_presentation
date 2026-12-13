@@ -1,3 +1,9 @@
+/*
+ * DADOS DO PAINEL DA PLATAFORMA
+ * Tipos (formato de cada dado) + valores iniciais fictícios: lojas para aprovar,
+ * denúncias, chamados de suporte, usuários, entregadores, auditoria e configurações.
+ * Não tem lógica: para mudar um dado de exemplo, mude aqui.
+ */
 /** Dados fictícios da central da plataforma (Super Admin). */
 
 export type AdminTab = 'ver' | 'loja' | 'den' | 'sup' | 'fin' | 'usr' | 'ent' | 'aud' | 'cfg' | 'perfil';

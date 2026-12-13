@@ -9,6 +9,11 @@ import type { Theme } from './shared/theme';
  * `notify` sempre que o painel lateral precisa ser redesenhado.
  */
 
+// ---------------------------------------------------------------------------
+// PAPÉIS (quem o visitante "interpreta" na demonstração)
+//   cli = cliente | cx = caixa | sep = separador | ent = entregador
+//   dn  = dono    | ad = plataforma (equipe interna)
+// ---------------------------------------------------------------------------
 export type RoleKey = 'cli' | 'cx' | 'sep' | 'ent' | 'dn' | 'ad';
 
 /** Todos os papéis do legado. */
@@ -23,6 +28,11 @@ export const BAR_ROLES: RoleKey[] = ['dn', 'cx', 'sep', 'ent', 'cli'];
 /** Papéis que usam a tela larga (monitor) em vez do celular. */
 export const WIDE_ROLES = new Set<RoleKey>(['dn', 'ad', 'sep', 'cx']);
 
+// ---------------------------------------------------------------------------
+// TIPOS DOS DADOS QUE O LEGADO ENTREGA
+// (são listas simples no formato [a, b, c] para economizar espaço)
+// ---------------------------------------------------------------------------
+
 /** [id, título, dica] */
 export type Mission = [id: string, title: string, hint: string];
 
@@ -35,9 +45,13 @@ export type Question = [id: string, text: string, options: string[]];
 /** Papéis cuja tela já é feita em React (a abertura/splash ainda é do legado). */
 export const MIGRATED_ROLES = new Set<RoleKey>(['ad']);
 
+/** Estado global do legado (o objeto `S` dentro de app.js). */
 export interface LegacyState {
+  /** papel aberto agora */
   role: RoleKey;
+  /** ids das tarefas (missões) já concluídas */
   done: Set<string>;
+  /** momento em que a demonstração começou */
   t0: number;
   /** papéis cuja tela de abertura já foi passada */
   seen: Partial<Record<RoleKey, number>>;
@@ -45,17 +59,27 @@ export interface LegacyState {
   thr: Record<RoleKey, Theme>;
 }
 
+/** Tudo o que o legado expõe para o React ler ou chamar. */
 export interface LegacyApi {
   S: LegacyState;
+  /** tarefas de cada papel */
   MS: Record<RoleKey, Mission[]>;
+  /** textos de apresentação de cada papel */
   ROLES: Record<RoleKey, RoleInfo>;
+  /** ícone de cada papel */
   RIC: Record<RoleKey, string>;
+  /** tempo estimado de cada demonstração */
   RTIME: Record<RoleKey, string>;
+  /** aparelho simulado (celular, monitor...) de cada papel */
   RDEV: Record<RoleKey, string>;
   LOGO: string;
+  /** perguntas do questionário */
   QS: Question[];
+  /** troca o papel aberto */
   setRole(role: RoleKey): void;
+  /** marca uma tarefa como concluída */
   mark(missionId: string): void;
+  /** redesenha a tela simulada */
   drawStage(): void;
   /** aviso rápido na tela (usa o elemento #toast do palco atual) */
   toast(text: string): void;
@@ -71,6 +95,7 @@ export interface NotifyFlags {
   rin?: number;
 }
 
+/** Funções que o legado chama para conversar com o React. */
 export interface LegacyBridge {
   attach(api: LegacyApi): void;
   /** pede um novo render; com `flags`, também troca as marcas de animação */
@@ -80,12 +105,16 @@ export interface LegacyBridge {
   enterStage(): void;
 }
 
-let api: LegacyApi | null = null;
-let flags: NotifyFlags = {};
-let enterSeq = 0;
-let version = 0;
-const listeners = new Set<() => void>();
+// ---------------------------------------------------------------------------
+// ESTADO INTERNO DA PONTE (fica fora do React, num nível de módulo)
+// ---------------------------------------------------------------------------
+let api: LegacyApi | null = null; // o que o legado entregou em `attach`
+let flags: NotifyFlags = {}; // marcas de animação do último aviso
+let enterSeq = 0; // contador: aumenta quando deve animar a entrada do palco React
+let version = 0; // contador: aumenta a cada `notify`, faz o React redesenhar
+const listeners = new Set<() => void>(); // componentes React inscritos para receber avisos
 
+/** Objeto entregue ao legado (em src/legacy/index.ts). */
 export const bridge: LegacyBridge = {
   attach(a) {
     api = a;
@@ -93,6 +122,7 @@ export const bridge: LegacyBridge = {
   notify(f) {
     if (f) flags = f;
     version++;
+    // Avisa todos os componentes inscritos para redesenharem.
     listeners.forEach((l) => l());
   },
   isMigrated: (role) => MIGRATED_ROLES.has(role),
@@ -101,11 +131,13 @@ export const bridge: LegacyBridge = {
   },
 };
 
+/** Inscreve um componente para ser avisado; devolve a função que cancela a inscrição. */
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
 
+/** O que os componentes recebem ao usar `useLegacy`. */
 export interface LegacySnapshot {
   api: LegacyApi;
   flags: NotifyFlags;
@@ -115,6 +147,7 @@ export interface LegacySnapshot {
 
 /** Re-renderiza o componente sempre que o legado chamar `notify`. */
 export function useLegacy(): LegacySnapshot | null {
+  // useSyncExternalStore é o jeito oficial do React de "escutar" um estado externo.
   useSyncExternalStore(subscribe, () => version);
   return api ? { api, flags, enterSeq } : null;
 }

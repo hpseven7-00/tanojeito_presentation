@@ -9,17 +9,23 @@ import { useSyncExternalStore } from 'react';
  * fora do `update`, no código que o chama.
  */
 export interface Store<T> {
+  /** lê o estado atual */
   get(): T;
+  /** altera o estado e avisa quem estiver escutando */
   update(change: (draft: T) => void): void;
+  /** começa a escutar mudanças; devolve a função para parar */
   subscribe(listener: () => void): () => void;
 }
 
+/** Cria um store com um valor inicial. */
 export function createStore<T>(initial: T): Store<T> {
   let state = initial;
   const listeners = new Set<() => void>();
   return {
     get: () => state,
     update(change) {
+      // Copia o estado inteiro, deixa a função alterar a cópia e troca o original pela cópia.
+      // Assim o React percebe que é um objeto novo e redesenha.
       const draft = structuredClone(state);
       change(draft);
       state = draft;
@@ -32,6 +38,7 @@ export function createStore<T>(initial: T): Store<T> {
   };
 }
 
+/** Hook: usa o store dentro de um componente e redesenha quando ele muda. */
 export function useStore<T>(store: Store<T>): T {
   return useSyncExternalStore(store.subscribe, store.get);
 }

@@ -1,3 +1,4 @@
+/** ABA "CONFIGURAÇÕES": regras de negócio (comissão, taxas, raio) e chaves liga/desliga. */
 import type { AdminSettings, AdminState } from '../data';
 import type { AdminActions } from '../store';
 

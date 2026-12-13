@@ -1,3 +1,4 @@
+/** ABA "LOJAS": lista de lojas pedindo cadastro, com documentos, risco e botões de aprovar/recusar. */
 import type { AdminState } from '../data';
 import type { AdminActions } from '../store';
 import { Tag } from '../ui';

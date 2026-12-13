@@ -13,6 +13,16 @@ npm run build     # checa os tipos e gera a versão final em dist/
 npm run preview   # serve a pasta dist/
 ```
 
+## Assistente Claude (desenvolvimento local)
+
+O botão de conversa aparece no canto inferior direito. Para habilitar respostas:
+
+1. Crie uma chave de API no console da Anthropic.
+2. Copie `.env.example` para `.env.local` e coloque a chave em `ANTHROPIC_API_KEY`.
+3. Reinicie o servidor de desenvolvimento (`npm run dev`).
+
+A chave fica no servidor local e não deve ser colocada no código do navegador nem compartilhada. O uso da API pode gerar custos na conta Anthropic. A integração deste protótipo funciona no servidor Vite de desenvolvimento; para publicar o chatbot, configure um endpoint de backend/serverless protegido e não exponha a chave.
+
 ## Stack
 
 React 19, TypeScript e Vite.

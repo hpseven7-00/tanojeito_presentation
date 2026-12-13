@@ -1,3 +1,4 @@
+/** ABAS "USUÁRIOS" e "ENTREGADORES": busca, filtros, bloqueio e aprovação de cadastros. */
 import type { AdminState, User, UserFilter } from '../data';
 import type { AdminActions } from '../store';
 import { Chip, Kpi, Tag } from '../ui';

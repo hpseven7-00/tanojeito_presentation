@@ -1,17 +1,29 @@
 <!DOCTYPE html>
+<!--
+  PÁGINA HTML BASE
+  É a única página HTML do site. Ela só carrega fontes/ícone e uma <div id="root"> vazia;
+  todo o conteúdo é desenhado pelo React a partir de src/main.tsx.
+-->
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
+    <!-- Faz o site se ajustar à largura do celular -->
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- Título da aba do navegador -->
     <title>Tá No Jeito — demonstração</title>
+    <!-- Descrição do site usada por buscadores/assistentes -->
     <meta name="claude:search" content="Página de apresentação e demonstração interativa de um sistema para mercados de bairro. A pessoa conhece o produto e escolhe um módulo, como dono, caixa, separador, entregador ou cliente, para fazer quatro tarefas numa tela simulada. Visual branco e verde, com painéis e celulares simulados." />
+    <!-- Ícone da aba (arquivo em public/favicon.png) -->
     <link rel="icon" type="image/png" href="./favicon.png" />
+    <!-- Fontes do Google: ícones (Material Symbols) e a fonte de texto (Inter) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,0&display=block" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:ital,wght@1,800&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <!-- Aqui o React desenha o site inteiro -->
     <div id="root"></div>
+    <!-- Carrega o código do site (ponto de entrada) -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

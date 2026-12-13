@@ -1,5 +1,12 @@
+/**
+ * LISTA DE DEMONSTRAÇÕES
+ *
+ * Dados de cada demonstração (nome, personagem, aparelho, tempo...) usados nos
+ * cartões da escolha e no topo da página da demonstração.
+ */
 import type { RoleKey } from '../bridge';
 
+/** Dados de uma demonstração. */
 export interface Demo {
   key: RoleKey;
   name: string;
@@ -87,4 +94,5 @@ export const PLATFORM: Demo = {
   wide: true,
 };
 
+/** Acha a demonstração de um papel (se não achar na lista, é a Plataforma). */
 export const demoOf = (k: RoleKey): Demo => DEMOS.find((d) => d.key === k) ?? PLATFORM;

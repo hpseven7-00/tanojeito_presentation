@@ -1,8 +1,15 @@
+/**
+ * TEMAS DE COR
+ *
+ * Cada painel simulado pode ser claro ou escuro e ter uma "cor de destaque"
+ * (verde, azul, roxo...). Este arquivo guarda as cores e gera as variáveis CSS.
+ */
 import type { CSSProperties } from 'react';
 
 /** [nome, cor, rgb, tinta sobre a cor, cor 2 (claro), cor 2 (escuro), fundo suave, cor 4] */
 type Accent = [string, string, string, string, string, string, string, string];
 
+/** Paleta de cores de destaque disponíveis. */
 export const ACCENTS: Record<string, Accent> = {
   verde: ['Verde', '#76BA1B', '118,186,27', '#0b0f0c', '#4C9A2A', '#A4DE02', '#EAF5E3', '#ACDF87'],
   amarelo: ['Amarelo', '#ffc928', '255,201,40', '#1a1400', '#9a6f00', '#ffd95c', '#fff4cf', '#ffe08a'],
@@ -16,6 +23,7 @@ export const ACCENTS: Record<string, Accent> = {
 
 export type ThemeMode = 'claro' | 'escuro';
 
+/** Tema de um painel: modo (claro/escuro) + chave da cor de destaque (ex.: 'verde'). */
 export interface Theme {
   mode: ThemeMode;
   ac: string;
@@ -23,23 +31,28 @@ export interface Theme {
 
 /** Classes do monitor de um painel (equivale ao thInject do legado). */
 export function panelThemeClass(t: Theme): string {
+  // 'tpl' = tema claro; 'tpa' = classe base de todo painel temático.
   return (t.mode === 'claro' ? 'tpl ' : '') + 'tpa';
 }
 
 /** Variáveis CSS do painel (equivale ao thVarsP do legado). */
 export function panelThemeVars(t: Theme): CSSProperties {
+  // Se a cor não existir, usa verde como padrão.
   const a = ACCENTS[t.ac] ?? ACCENTS.verde;
   const dk = t.mode === 'escuro';
   let [, ac, rgb, ink] = a;
+  // Caso especial: "preto e branco" no modo escuro inverte para branco.
   if (t.ac === 'mono' && dk) {
     ac = '#f1f5f2';
     rgb = '241,245,242';
     ink = '#0b0f0c';
   }
   const vars: Record<string, string> = {};
+  // No modo claro, troca as cores de fundo/texto do painel.
   if (t.mode === 'claro') {
     Object.assign(vars, { '--pin2': '#eef1ec', '--pin0': '#f4f6f2', '--pmu': '#5b665f', '--pink': '#0e1411' });
   }
+  // Variáveis de destaque que o CSS usa (--ac, --ac2...), ajustadas para claro/escuro.
   Object.assign(vars, {
     '--ac': ac,
     '--act': dk ? ac : t.ac === 'mono' ? '#0e1411' : a[4],
@@ -54,5 +67,6 @@ export function panelThemeVars(t: Theme): CSSProperties {
 
 /** Fundo da bolinha de cor no seletor de destaque. */
 export function swatchBackground(key: string): string {
+  // "Preto e branco" mostra uma bolinha metade preta, metade branca.
   return key === 'mono' ? 'linear-gradient(135deg,#0e1411 50%,#f1f5f2 50%)' : ACCENTS[key][1];
 }

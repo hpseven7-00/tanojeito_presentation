@@ -1,3 +1,4 @@
+/** ABA "DENÚNCIAS": tabela de denúncias, detalhe do caso e ações de moderação. */
 import type { AdminState } from '../data';
 import type { AdminActions } from '../store';
 import { severityTone, Tag } from '../ui';

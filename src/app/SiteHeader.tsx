@@ -1,12 +1,21 @@
+/**
+ * CABEÇALHO DO SITE
+ *
+ * Barra fixa no topo da apresentação e da página de escolha, com a marca
+ * e os links de navegação.
+ */
 import { Icon } from './Icon';
 import { href } from './route';
 
+/** Caminho da imagem do logo (funciona mesmo se o site não estiver na raiz do domínio). */
 export const LOGO = `${import.meta.env.BASE_URL}favicon.png`;
 
+/** Rola a página suavemente até o elemento com esse id. */
 export function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/** Logo + nome "Tá No Jeito" (com um subtítulo opcional); clicar volta ao início. */
 export function Brand({ sub }: { sub?: string }) {
   return (
     <a href={href.home} className="flex items-center gap-3 no-underline text-ink">
@@ -25,6 +34,7 @@ export function SiteHeader({ page }: { page: 'home' | 'demos' }) {
     <header className="sticky top-0 z-40 border-b border-stone-200/70 bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
         <Brand sub={page === 'demos' ? 'Demonstração' : undefined} />
+        {/* Na página inicial: links que rolam até as seções. Na escolha: botão de voltar. */}
         {page === 'home' ? (
           <nav className="ml-auto hidden items-center gap-7 text-sm font-medium text-stone-600 md:flex">
             <button type="button" className="cursor-pointer hover:text-ink" onClick={() => scrollToId('como-funciona')}>
@@ -47,6 +57,7 @@ export function SiteHeader({ page }: { page: 'home' | 'demos' }) {
             <span className="sm:hidden">Início</span>
           </a>
         )}
+        {/* Botão principal "Fazer demonstração" (só na página inicial) */}
         {page === 'home' && (
           <a
             href={href.demos}

@@ -1,3 +1,9 @@
+/**
+ * PÁGINA "ESCOLHA UMA DEMONSTRAÇÃO" (#/demo)
+ *
+ * Mostra um cartão para cada papel (dono, caixa, separador, entregador, cliente).
+ * O primeiro (dono) aparece em destaque. Embaixo há um link para a Plataforma.
+ */
 import type { LegacyApi } from '../bridge';
 import { DEMOS, PLATFORM, type Demo } from './demos';
 import { Icon } from './Icon';
@@ -5,6 +11,7 @@ import { SiteFooter } from './Landing';
 import { href } from './route';
 import { SiteHeader } from './SiteHeader';
 
+/** Selo de progresso no cartão ("2 de 4" ou "Concluída"). Some se nenhuma tarefa foi feita. */
 function Progress({ api, demo }: { api: LegacyApi | undefined; demo: Demo }) {
   if (!api) return null;
   const list = api.MS[demo.key];
@@ -23,6 +30,10 @@ function Progress({ api, demo }: { api: LegacyApi | undefined; demo: Demo }) {
   );
 }
 
+/**
+ * Cartão clicável de uma demonstração.
+ * `featured` = cartão em destaque (maior, com a lista de tarefas e o selo "Comece por aqui").
+ */
 function Card({ demo, api, featured }: { demo: Demo; api?: LegacyApi; featured?: boolean }) {
   const tasks = api?.MS[demo.key] ?? [];
   return (
@@ -61,6 +72,7 @@ function Card({ demo, api, featured }: { demo: Demo; api?: LegacyApi; featured?:
         </ol>
       )}
 
+      {/* Rodapé do cartão: aparelho simulado, tempo estimado e seta */}
       <div className="mt-auto flex items-center gap-4 pt-6 text-xs font-medium text-stone-500">
         <span className="inline-flex items-center gap-1">
           <Icon name={demo.wide ? 'desktop_windows' : 'smartphone'} className="text-base" />
@@ -93,12 +105,14 @@ export function DemoPicker({ api }: { api?: LegacyApi }) {
           </p>
         </div>
 
+        {/* Grade de cartões; o primeiro da lista (dono) é o destaque */}
         <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {DEMOS.map((d, i) => (
             <Card key={d.key} demo={d} api={api} featured={i === 0} />
           ))}
         </div>
 
+        {/* Link discreto para a demonstração interna (Plataforma) */}
         <p className="mt-10 text-center text-sm text-stone-500">
           Você é da equipe Tá No Jeito?{' '}
           <a href={href.demo(PLATFORM.key)} className="font-semibold text-brand-700 hover:underline">

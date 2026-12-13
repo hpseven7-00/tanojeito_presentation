@@ -1,3 +1,10 @@
+/**
+ * PAINEL DA PLATAFORMA (Super Admin) — papel "ad"
+ *
+ * Moldura do painel: menu lateral, título e a aba aberta. Cada aba é um
+ * componente em ./tabs. Os dados ficam em data.ts e as ações (aprovar loja,
+ * responder chamado...) em store.ts.
+ */
 import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentType } from 'react';
 import type { LegacyApi } from '../../bridge';
 import { ProfileView } from '../../shared/Profile';

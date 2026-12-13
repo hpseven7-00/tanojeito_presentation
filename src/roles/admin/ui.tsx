@@ -1,3 +1,8 @@
+/**
+ * PEÇAS VISUAIS REUTILIZÁVEIS DO PAINEL DA PLATAFORMA
+ * Ícones do menu, etiquetas coloridas (Tag), cartões de número (Kpi),
+ * botões de filtro (Chip) e formatação de dinheiro (money).
+ */
 import type { CSSProperties, ReactNode } from 'react';
 import type { AdminTab } from './data';
 
