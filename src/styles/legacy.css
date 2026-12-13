@@ -2415,20 +2415,3 @@ html:not(.msok) .tbi .msi::before{font-size:17px}html:not(.msok) .wycard>span .m
 .cxcs{margin:10px 0 0;height:44px}.clist{max-height:300px;overflow:auto;padding:0 2px 2px;margin-top:2px}.clist .opt{margin-top:8px;padding:11px 14px}
 .pfk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.pfk>div{background:#f2f4f0;border-radius:13px;padding:10px 12px}.pfk small{display:block;font-size:11.5px;color:#7b867f}.pfk b{font-size:16px;font-variant-numeric:tabular-nums}.pfk .dv{background:#fdecea}.pfk .dv b{color:#c0392b}.pfm{grid-template-columns:repeat(4,1fr)}.pfm .ch{height:42px;padding:0}.pfm .ch.on{background:#0b0f0c;color:#fff}.pfh{display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;border-bottom:1px solid #eef0ec}.dkp .pfk>div{background:#1c241f}.dkp .pfk small{color:#a7b1aa}.dkp .pfk .dv{background:rgba(192,57,43,.18)}.dkp .pfk .dv b{color:#ff8a7a}.dkp .pfm .ch.on{background:#76BA1B;color:#0b0f0c}.dkp .pfh{border-color:#232c26}.tpl .dkp .pfk>div{background:#f2f4f0}.tpl .dkp .pfk small{color:#7b867f}.tpl .dkp .pfk .dv{background:#fdecea}.tpl .dkp .pfk .dv b{color:#c0392b}.tpl .dkp .pfm .ch.on{background:#0b0f0c;color:#fff}.tpl .dkp .pfh{border-color:#eef0ec}
 .cup.cupm{width:100%;box-shadow:none;border:1px solid #dfe4de;margin-top:12px;box-sizing:border-box}.dkp .cup.cupm{background:#fff;color:#0e1411}
-.cpzw{margin:14px 0 4px;padding:14px 0 6px;border-top:1px solid #e6eae4;text-align:center}.dkp .cpzw,.scr.thd .cpzw{border-color:#2a332d}.tpl .dkp .cpzw{border-color:#e6eae4}
-.cpzc.kgc .cpzg{display:none}.cpzinfo{text-align:center;margin:8px 0 0;font-size:12.5px}.cpzc.kgc .cpzp{margin:6px 0 0}.cpzc.kgc .cpzp b{font-size:38px}
-/* Receber: tile "Falta" legível em qualquer tema e cor de destaque */
-.mon .pdx .tots .hl{background:var(--ac,#76BA1B);color:var(--acink,#0b0f0c)}
-.mon .pdx .tots .hl small{color:var(--acink,#0b0f0c);opacity:.78}
-.mon .pdx .tots .hl b{color:var(--acink,#0b0f0c)}
-
-/* Contraste: textos legíveis em qualquer tema e cor de destaque */
-.mon .pdx .vtab.on small{color:var(--acink,#0b0f0c);opacity:.75}
-.mon .hb .bd{color:#fff}
-.tpl .hb .pfav{color:var(--acink,#0b0f0c)}
-.tpl .dkp .neg,.tpl .neg{color:#b3321b}
-.tpl .gnchip.up{color:#1E5631}
-.tpl .tg2.x-gr{color:#1E5631}
-.pfb.out{color:#ff8a70}
-.tpl .pfb.out{color:#b3321b}
-.mon .empty{color:#a9b4ac}.tpl .empty{color:#5b665f}
