@@ -10,7 +10,7 @@
  *   6. Chamada final + rodapé
  * Os textos ficam em content.ts.
  */
-import { useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { AUDIENCES, COMPARE, FLOW, TOOLS, TRUST } from './content';
 import { Icon } from './Icon';
 import { href } from './route';
@@ -36,65 +36,259 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="mb-3 text-xs font-bold uppercase tracking-[.14em] text-brand-700">{children}</p>;
 }
 
-/** Painel ilustrativo do herói: um resumo do que o dono vê. */
+// ---------------------------------------------------------------------------
+// ANIMAÇÃO DE INTRODUÇÃO (roda ao abrir a página; o botão de repetir roda de novo)
+// Linha do tempo, em milissegundos:
+//      0  aparece um celular com a logo e o botão "Começar"
+//    600  uma mão chega e toca no botão (toque em ~1450)
+//   1750  o painel SAI do celular (o celular some) e os números começam a crescer
+//   2250  as barras do gráfico sobem, uma a uma, do vermelho ao verde; a seta de alta é desenhada
+//   3650  aparece o alerta de validade
+//   4750  cai o PIX (e as vendas sobem mais um pouco)
+//   5550  o entregador sai para a entrega
+//   6950  o cliente avalia a entrega: feliz, cinco estrelas
+// Os números vêm do relógio abaixo; o resto é feito em CSS (classes .hero-* em index.css).
+// ---------------------------------------------------------------------------
+const AT = { tap: 1450, panel: 1750, bars: 2250, alert: 3650, pix: 4750, ride: 5550, happy: 6950 };
+const INTRO_END = 8500; // duração total
+
+/** Curva "começa rápido e freia": 0 → 1. */
+const ease = (x: number) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
+/** Quem pediu "reduzir movimento" no sistema vê o painel já pronto, sem celular nem mão. */
+const prefersReduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
+
+/** Relógio da animação: devolve quantos milissegundos se passaram (reinicia quando `run` muda). */
+function useIntroClock(run: number): number {
+  const [t, setT] = useState(() => (prefersReduced() ? INTRO_END : 0));
+  useEffect(() => {
+    if (prefersReduced()) {
+      setT(INTRO_END);
+      return;
+    }
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const elapsed = Math.min(now - start, INTRO_END);
+      setT(elapsed);
+      if (elapsed < INTRO_END) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [run]);
+  return t;
+}
+
+/** O celular do começo: logo, nome e o botão "Começar" que a mão vai tocar. */
+function IntroPhone() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center" aria-hidden="true">
+      {/* anel de luz que se abre quando o painel sai do celular */}
+      <span className="hero-burst absolute size-60 rounded-full border-2 border-brand-500" style={delay(AT.panel)} />
+      <div className="hero-phone relative h-[400px] w-[200px] rounded-[38px] bg-ink p-2 shadow-[0_40px_80px_-30px_rgba(14,20,17,.7)] ring-1 ring-black/60">
+        <div className="relative flex h-full flex-col items-center justify-center gap-5 overflow-hidden rounded-[30px] bg-gradient-to-b from-[#16361f] to-ink text-white">
+          <span className="absolute top-2.5 h-4 w-16 rounded-full bg-black" />
+          <img
+            src={LOGO}
+            alt=""
+            className="size-20 rounded-[22px] shadow-[0_12px_30px_-10px_rgba(118,186,27,.8)] ring-1 ring-white/15"
+          />
+          <div className="text-center leading-tight">
+            <b className="block text-lg">Tá No Jeito</b>
+            <span className="text-xs text-white/60">O sistema do seu mercado</span>
+          </div>
+          <span className="hero-btn rounded-full bg-brand-500 px-8 py-3 text-sm font-bold text-ink" style={delay(AT.tap)}>
+            Começar
+          </span>
+        </div>
+        {/* a mão: chega por baixo, toca no botão e se afasta */}
+        <span
+          className="hero-hand absolute top-[66%] left-1/2 -translate-x-1/2 text-[54px] leading-none drop-shadow-[0_6px_8px_rgba(0,0,0,.45)]"
+          style={delay(600)}
+        >
+          👆
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Painel ilustrativo do herói: um resumo do que o dono vê, com animação de introdução. */
 function HeroMock() {
   // Alturas (em %) das barrinhas do gráfico de vendas (a última fica destacada).
   const bars = [30, 52, 64, 72, 50, 38, 58, 76, 88, 100];
+  const [run, setRun] = useState(0);
+  const [showPhone] = useState(() => !prefersReduced());
+  const t = useIntroClock(run);
+
+  // Números que crescem a partir do painel sair do celular. Terminam em:
+  // R$ 48.965 de vendas, +38% na semana, 1.286 pedidos online (742 pelo app + 544 pelo WhatsApp).
+  const n = t - AT.panel;
+  const sales = Math.round(48918 * ease((n - 300) / 2400) + 47 * ease((t - AT.pix) / 600));
+  const pct = Math.round(38 * ease((n - 500) / 2000));
+  const orders = Math.round(1286 * ease((n - 500) / 2400));
+  const app = Math.round(742 * ease((n - 500) / 2400));
+  const wpp = Math.round(544 * ease((n - 500) / 2400));
+  const nf = (v: number) => v.toLocaleString('pt-BR');
+
   return (
     <div className="relative mx-auto w-full max-w-md">
       <div className="absolute -inset-6 -z-10 rounded-[40px] bg-gradient-to-br from-brand-50 via-white to-brand-50" />
-      <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-[0_30px_60px_-30px_rgba(14,20,17,.35)]">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-stone-500">Mercearia do Bairro</p>
-            <p className="font-bold">Hoje</p>
+      {/* tudo que anima fica aqui dentro; trocar a "key" reinicia as animações */}
+      <div key={run}>
+        {showPhone && <IntroPhone />}
+        <div
+          className="hero-emerge rounded-3xl border border-stone-200 bg-white p-5 shadow-[0_30px_60px_-30px_rgba(14,20,17,.35)]"
+          style={delay(AT.panel)}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs text-stone-500">Mercearia do Bairro</p>
+              <p className="font-bold">Hoje</p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-900">
+                <span className="hero-live size-1.5 rounded-full bg-brand-500" /> Caixa aberto
+              </span>
+              <button
+                type="button"
+                aria-label="Ver a animação de novo"
+                title="Repetir animação"
+                onClick={() => setRun((r) => r + 1)}
+                className="grid size-7 cursor-pointer place-items-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-ink"
+              >
+                <Icon name="replay" className="text-base" />
+              </button>
+            </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-900">
-            <span className="size-1.5 rounded-full bg-brand-500" /> Caixa aberto
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="relative rounded-2xl bg-ink p-4 text-white">
+              {/* seta para cima: as vendas estão subindo */}
+              <span className="hero-pop absolute top-3 right-3" style={delay(AT.bars)}>
+                <span className="hero-bob grid size-8 place-items-center rounded-full bg-brand-500 text-ink">
+                  <Icon name="arrow_upward" className="text-xl" />
+                </span>
+              </span>
+              <p className="text-xs text-white/60">Vendas hoje</p>
+              <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums">R$ {nf(sales)}</p>
+              <p className="mt-1 text-xs tabular-nums text-brand-400">↑ {pct}% na semana</p>
+            </div>
+            <div className="rounded-2xl border border-stone-200 p-4">
+              <p className="text-xs text-stone-500">Pedidos online</p>
+              <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums">{nf(orders)}</p>
+              <p className="mt-1 text-xs tabular-nums text-stone-500">
+                {nf(app)} app · {nf(wpp)} WhatsApp
+              </p>
+            </div>
+          </div>
+          {/* gráfico: cada barra sobe do vermelho, passa pelo amarelo e chega ao verde */}
+          <div className="relative mt-3 flex h-24 items-end gap-1.5 rounded-2xl border border-stone-200 p-3">
+            {bars.map((h, i) => (
+              <span
+                key={i}
+                className="hero-bar flex-1 rounded-md"
+                style={
+                  {
+                    '--h': `${h}%`,
+                    '--end': i === bars.length - 1 ? '#76ba1b' : '#acdf87',
+                    animationDelay: `${AT.bars + i * 120}ms`,
+                  } as CSSProperties
+                }
+              />
+            ))}
+            {/* linha de tendência subindo, com ponta de seta no fim */}
+            <svg
+              className="pointer-events-none absolute inset-3 size-[calc(100%-1.5rem)]"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M2 92 L18 70 L32 78 L50 44 L64 54 L82 22 L94 10"
+                pathLength={1}
+                fill="none"
+                stroke="#14532d"
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+                className="hero-draw"
+                style={delay(AT.bars + 700)}
+              />
+            </svg>
+            <span
+              className="hero-pop absolute top-2 right-1.5 grid size-7 place-items-center rounded-full bg-[#14532d] text-white shadow-md"
+              style={delay(AT.bars + 2000)}
+            >
+              <Icon name="arrow_upward" className="rotate-45 text-lg" />
+            </span>
+          </div>
+          <div
+            className="hero-rise mt-3 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3"
+            style={delay(AT.alert)}
+          >
+            <Icon name="alarm" className="text-xl text-amber-700" />
+            <div className="flex-1 text-sm">
+              <b className="block">Iogurte vence em 2 dias</b>
+              <span className="text-xs text-stone-600">12 unidades · lote 112</span>
+            </div>
+            <span className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white">Criar promoção</span>
+          </div>
+        </div>
+
+        {/* "Notificações" flutuando ao redor do painel (só em telas maiores) */}
+        {/* 1) o PIX cai de cima */}
+        <div
+          className="hero-drop absolute -left-8 bottom-28 hidden items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold shadow-lg sm:flex"
+          style={delay(AT.pix)}
+        >
+          <span className="grid size-7 place-items-center rounded-full bg-brand-50 text-brand-700">
+            <Icon name="qr_code_2" className="text-base" />
+          </span>
+          PIX recebido · R$ 46,62
+        </div>
+        {/* 2) o entregador chega de moto e o aviso aparece */}
+        <div
+          className="hero-fade absolute -right-5 -bottom-5 hidden items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold shadow-lg sm:flex"
+          style={delay(AT.ride - 200)}
+        >
+          <span
+            className="hero-ride grid size-7 place-items-center rounded-full bg-brand-50 text-brand-700"
+            style={delay(AT.ride)}
+          >
+            <Icon name="two_wheeler" className="text-base" />
+          </span>
+          <span className="hero-fade" style={delay(AT.ride + 900)}>
+            Pedido #5102 saiu para entrega
           </span>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-ink p-4 text-white">
-            <p className="text-xs text-white/60">Vendas hoje</p>
-            <p className="mt-1 text-2xl font-extrabold tracking-tight">R$ 8.965</p>
-            <p className="mt-1 text-xs text-brand-400">↑ 12% na semana</p>
-          </div>
-          <div className="rounded-2xl border border-stone-200 p-4">
-            <p className="text-xs text-stone-500">Pedidos online</p>
-            <p className="mt-1 text-2xl font-extrabold tracking-tight">86</p>
-            <p className="mt-1 text-xs text-stone-500">54 app · 32 WhatsApp</p>
+        {/* 3) o cliente recebe e avalia: feliz, cinco estrelas */}
+        <div
+          className="hero-pop absolute -bottom-9 -left-6 hidden items-center gap-2.5 rounded-2xl border border-stone-200 bg-white py-2 pr-4 pl-2.5 shadow-lg sm:flex"
+          style={delay(AT.happy)}
+        >
+          <span
+            className="hero-pop grid size-9 place-items-center rounded-full bg-amber-50 text-xl"
+            style={delay(AT.happy + 150)}
+          >
+            😄
+          </span>
+          <div className="leading-tight">
+            <p className="text-xs font-semibold">Chegou rapidinho!</p>
+            <div className="mt-0.5 flex">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <span
+                  key={i}
+                  aria-hidden="true"
+                  className="icon icon-fill hero-star text-sm text-amber-400"
+                  style={delay(AT.happy + 400 + i * 130)}
+                >
+                  star
+                </span>
+              ))}
+            </div>
           </div>
         </div>
-        <div className="mt-3 flex h-24 items-end gap-1.5 rounded-2xl border border-stone-200 p-3">
-          {bars.map((h, i) => (
-            <span
-              key={i}
-              className={`flex-1 rounded-md ${i === bars.length - 1 ? 'bg-brand-500' : 'bg-brand-200'}`}
-              style={{ height: `${h}%` }}
-            />
-          ))}
-        </div>
-        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3">
-          <Icon name="alarm" className="text-xl text-amber-700" />
-          <div className="flex-1 text-sm">
-            <b className="block">Iogurte vence em 2 dias</b>
-            <span className="text-xs text-stone-600">12 unidades · lote 112</span>
-          </div>
-          <span className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white">Criar promoção</span>
-        </div>
-      </div>
-      {/* "Notificações" flutuando ao redor do painel (só em telas maiores) */}
-      <div className="absolute -left-8 bottom-28 hidden items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold shadow-lg sm:flex">
-        <span className="grid size-7 place-items-center rounded-full bg-brand-50 text-brand-700">
-          <Icon name="qr_code_2" className="text-base" />
-        </span>
-        PIX recebido · R$ 46,62
-      </div>
-      <div className="absolute -right-5 -bottom-5 hidden items-center gap-2 rounded-2xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold shadow-lg sm:flex">
-        <span className="grid size-7 place-items-center rounded-full bg-brand-50 text-brand-700">
-          <Icon name="two_wheeler" className="text-base" />
-        </span>
-        Pedido #5102 saiu para entrega
       </div>
     </div>
   );
