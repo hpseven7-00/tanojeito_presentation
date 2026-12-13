@@ -1415,10 +1415,8 @@ const cxIdleIn=()=>`<div class="cxbc"><svg viewBox="0 0 120 70" width="150" heig
    <b>Pronto para registrar</b><p class="mu">Passe o produto no leitor ou digite o nome ou o código.</p>
    <img class="cxlg" src="${LOGO}" alt="Tá No Jeito"><div class="cxck"><b id="cxhr">${cxNow()[0]}</b><span id="cxdt">${cxNow()[1]}</span></div>
    <div class="cxkb">${[['F2','Receber'],['F4','Cliente'],['F6','Consultar preço'],['F9','Vendas']].map(k=>`<span><kbd>${k[0]}</kbd>${k[1]}</span>`).join('')}</div>`;
-function cxChart(anim){const V=CX.vendas,tot=V.reduce((a,v)=>a+v.t,0),n=V.length;
- return `<div class="cxchart ${anim?'cxin':''}"><div class="cxmid"><img class="cxlg" src="${LOGO}" alt="Tá No Jeito"><div class="cxck"><b id="cxhr">${cxNow()[0]}</b><span id="cxdt">${cxNow()[1]}</span></div></div>
- <div class="cxrep"><div class="cxch-h"><b>Vendas do turno</b><span class="mu sm">Caixa 02 · hoje</span></div>
- <div class="cxkp"><div><small>Total vendido</small><b>${R(tot)}</b></div><div><small>Vendas</small><b>${n}</b></div><div><small>Ticket médio</small><b>${R(tot/n)}</b></div></div></div></div>`}
+function cxChart(anim){
+ return `<div class="cxchart ${anim?'cxin':''}"><div class="cxmid"><img class="cxlg" src="${LOGO}" alt="Tá No Jeito"><div class="cxck"><b id="cxhr">${cxNow()[0]}</b><span id="cxdt">${cxNow()[1]}</span></div></div></div>`}
 const cxNow=()=>{const d=new Date();let dt=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});return [d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),dt[0].toUpperCase()+dt.slice(1)]};
 setInterval(()=>{const h=document.getElementById('cxhr');if(h){const n=cxNow();h.textContent=n[0];const e=document.getElementById('cxdt');if(e)e.textContent=n[1]}},1000);
 setInterval(()=>{document.querySelectorAll('#stage .bfcd').forEach(e=>e.textContent=bfEnd())},20000);
