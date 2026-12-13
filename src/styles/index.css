@@ -68,6 +68,53 @@
   .msg-in {
     animation: chat-in 0.18s ease-out;
   }
+  /* cabeçalho do chat: gradiente verde que desliza devagar (14 s por volta) */
+  .chat-hero {
+    background: linear-gradient(115deg, #0e1411 0%, #1e5631 30%, #3f8f2c 55%, #1e5631 78%, #0e1411 100%);
+    background-size: 320% 320%;
+    animation: chat-grad 14s ease-in-out infinite;
+    isolation: isolate;
+  }
+  /* manchas de luz desfocadas que flutuam sobre o gradiente */
+  .chat-blob {
+    position: absolute;
+    z-index: -1;
+    border-radius: 999px;
+    filter: blur(26px);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .chat-blob-a {
+    width: 150px;
+    height: 150px;
+    top: -60px;
+    right: -30px;
+    background: #a4de02;
+    animation: chat-float-a 9s ease-in-out infinite;
+  }
+  .chat-blob-b {
+    width: 130px;
+    height: 130px;
+    bottom: -70px;
+    left: 25%;
+    background: #76ba1b;
+    animation: chat-float-b 12s ease-in-out infinite;
+  }
+  .chat-blob-c {
+    width: 110px;
+    height: 110px;
+    top: 5px;
+    left: -40px;
+    background: #1fa37a;
+    animation: chat-float-c 15s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chat-hero,
+    .chat-blob {
+      animation: none;
+    }
+  }
+
   /* três pontinhos de "digitando" */
   .chat-dot {
     width: 6px;
@@ -92,6 +139,46 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes chat-grad {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes chat-float-a {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-70px, 55px) scale(1.2);
+  }
+}
+
+@keyframes chat-float-b {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(90px, -35px) scale(0.85);
+  }
+}
+
+@keyframes chat-float-c {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(120px, 40px) scale(1.15);
   }
 }
 

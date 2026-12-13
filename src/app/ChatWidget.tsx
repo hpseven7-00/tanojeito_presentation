@@ -8,7 +8,7 @@
  * Diferenciais:
  *  - sabe em que página a pessoa está (e qual a próxima tarefa da demonstração);
  *  - sugere perguntas prontas, que mudam conforme a página;
- *  - guarda a conversa enquanto a aba estiver aberta (sessionStorage).
+ *  - a conversa fica só na memória da página: ao recarregar (F5), ela começa do zero.
  */
 import {
   Fragment,
@@ -16,13 +16,16 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import type { RoleKey } from '../bridge';
 import { demoOf } from './demos';
 import { Icon } from './Icon';
+import { LOGO } from './SiteHeader';
 
 /** Onde o visitante está agora (enviado ao servidor para a IA entender o contexto). */
 export interface ChatContext {
@@ -45,9 +48,78 @@ type Message = {
   at: number;
 };
 
-const STORAGE_KEY = 'tnj-chat'; // onde a conversa fica guardada na aba
 const NUDGE_KEY = 'tnj-chat-nudge'; // marca que o balão-convite já apareceu
 const MAX_LEN = 2000; // limite de caracteres por mensagem (o servidor confere também)
+
+// Tamanho e posição da janela do chat. O botão do cabeçalho alterna entre 3 tamanhos prontos;
+// as 4 bordas e os 4 cantos podem ser arrastados em qualquer direção.
+const SIZE_KEY = 'tnj-chat-size-v2';
+const SIZES: { label: string; w: number; h: number }[] = [
+  { label: 'Pequeno', w: 400, h: 600 },
+  { label: 'Médio', w: 500, h: 720 },
+  { label: 'Grande', w: 640, h: 840 },
+];
+const MIN_W = 340;
+const MIN_H = 440;
+const GAP = 8; // folga mínima até a borda da tela
+const HOME = { r: 16, b: 96 }; // posição padrão: canto inferior direito, acima do botão redondo
+
+/** w/h = tamanho; r/b = distância da borda direita e da inferior da tela. */
+type Size = { w: number; h: number; r: number; b: number };
+type Dir = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
+
+/** [direção, posição/cursor da alça, cor da bolinha do canto]. */
+const HANDLES: [Dir, string, string?][] = [
+  ['n', 'top-0 right-6 left-6 h-2 cursor-ns-resize hover:bg-brand-500/40'],
+  ['s', 'right-6 bottom-0 left-6 h-2 cursor-ns-resize hover:bg-brand-500/40'],
+  ['w', 'top-6 bottom-6 left-0 w-2 cursor-ew-resize hover:bg-brand-500/40'],
+  ['e', 'top-6 right-0 bottom-6 w-2 cursor-ew-resize hover:bg-brand-500/40'],
+  ['nw', 'top-0 left-0 size-6 cursor-nwse-resize', 'bg-white/60'],
+  ['ne', 'top-0 right-0 size-6 cursor-nesw-resize', 'bg-white/60'],
+  ['sw', 'bottom-0 left-0 size-6 cursor-nesw-resize', 'bg-stone-300'],
+  ['se', 'right-0 bottom-0 size-6 cursor-nwse-resize', 'bg-stone-300'],
+];
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+
+/** Mantém tamanho e posição dentro do mínimo e do que cabe na tela. */
+function clampSize(s: Size): Size {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const w = clamp(s.w, MIN_W, vw - 2 * GAP);
+  const h = clamp(s.h, MIN_H, vh - 2 * GAP);
+  return {
+    w: Math.round(w),
+    h: Math.round(h),
+    r: Math.round(clamp(s.r, GAP, vw - GAP - w)),
+    b: Math.round(clamp(s.b, GAP, vh - GAP - h)),
+  };
+}
+
+/** Um dos tamanhos prontos, de volta à posição padrão. */
+function presetSize(p: { w: number; h: number }): Size {
+  const h = Math.min(p.h, window.innerHeight - HOME.b - GAP);
+  return clampSize({ w: p.w, h, ...HOME });
+}
+
+function isSize(p: unknown): p is Size {
+  return (
+    typeof p === 'object' &&
+    p !== null &&
+    (['w', 'h', 'r', 'b'] as const).every((k) => k in p && typeof (p as Record<string, unknown>)[k] === 'number')
+  );
+}
+
+/** Tamanho guardado da última vez (padrão: Médio). */
+function loadSize(): Size {
+  try {
+    const p: unknown = JSON.parse(readStorage(SIZE_KEY) ?? 'null');
+    if (isSize(p)) return clampSize(p);
+  } catch {
+    // usa o padrão
+  }
+  return presetSize(SIZES[1]);
+}
 
 // ---------------------------------------------------------------------------
 // Guardar/ler a conversa da sessão (com proteção: o navegador pode bloquear)
@@ -64,29 +136,7 @@ function writeStorage(key: string, value: string) {
   try {
     sessionStorage.setItem(key, value);
   } catch {
-    // sem armazenamento: a conversa só não sobrevive ao recarregar
-  }
-}
-
-function isMessage(m: unknown): m is Message {
-  return (
-    typeof m === 'object' &&
-    m !== null &&
-    'role' in m &&
-    (m.role === 'user' || m.role === 'assistant') &&
-    'content' in m &&
-    typeof m.content === 'string' &&
-    'at' in m &&
-    typeof m.at === 'number'
-  );
-}
-
-function loadMessages(): Message[] {
-  try {
-    const parsed: unknown = JSON.parse(readStorage(STORAGE_KEY) ?? '[]');
-    return Array.isArray(parsed) ? parsed.filter(isMessage) : [];
-  } catch {
-    return [];
+    // sem armazenamento: só o tamanho do chat não é lembrado
   }
 }
 
@@ -262,20 +312,62 @@ function Avatar({ size = 'size-8', text = 'text-xs' }: { size?: string; text?: s
 // ---------------------------------------------------------------------------
 export function ChatWidget({ context }: { context: ChatContext }) {
   const [open, setOpen] = useState(false); // janela aberta ou fechada
-  const [messages, setMessages] = useState<Message[]>(loadMessages); // histórico
+  const [messages, setMessages] = useState<Message[]>([]); // histórico (só na memória: some ao recarregar a página)
   const [draft, setDraft] = useState(''); // texto sendo digitado
   const [busy, setBusy] = useState(false); // esperando a resposta
   const [error, setError] = useState<string | null>(null); // erro do último envio
   const [nudge, setNudge] = useState(false); // balão "Dúvidas? Pergunte aqui"
+  const [size, setSize] = useState<Size>(loadSize); // tamanho e posição da janela
+  const drag = useRef<{ dir: Dir; x: number; y: number; L: number; R: number; T: number; B: number } | null>(null);
+
+  // guarda o tamanho escolhido
+  useEffect(() => {
+    writeStorage(SIZE_KEY, JSON.stringify(size));
+  }, [size]);
+
+  // se a janela do navegador encolher, o chat acompanha
+  useEffect(() => {
+    const onResize = () => setSize((s) => clampSize(s));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // tamanho pronto atual (se foi arrastado à mão, nenhum bate e o botão vai para o Pequeno)
+  const presetIndex = SIZES.findIndex((p) => {
+    const s = presetSize(p);
+    return s.w === size.w && s.h === size.h;
+  });
+  const nextPreset = SIZES[(presetIndex + 1) % SIZES.length];
+  const biggest = presetIndex === SIZES.length - 1;
+
+  /** Começa a arrastar uma borda ou canto: guarda onde as quatro bordas da janela estão. */
+  function startResize(e: ReactPointerEvent<HTMLButtonElement>, dir: Dir) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const box = (e.currentTarget.closest('section') as HTMLElement).getBoundingClientRect();
+    drag.current = { dir, x: e.clientX, y: e.clientY, L: box.left, R: box.right, T: box.top, B: box.bottom };
+  }
+  /** Move só as bordas da direção escolhida (w = esquerda, e = direita, n = topo, s = base). */
+  function moveResize(e: ReactPointerEvent<HTMLButtonElement>) {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let { L, R, T, B } = d;
+    if (d.dir.includes('w')) L = clamp(d.L + dx, GAP, R - MIN_W);
+    if (d.dir.includes('e')) R = clamp(d.R + dx, L + MIN_W, vw - GAP);
+    if (d.dir.includes('n')) T = clamp(d.T + dy, GAP, B - MIN_H);
+    if (d.dir.includes('s')) B = clamp(d.B + dy, T + MIN_H, vh - GAP);
+    setSize(clampSize({ w: R - L, h: B - T, r: vw - R, b: vh - B }));
+  }
+  function endResize() {
+    drag.current = null;
+  }
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const suggestions = suggestionsFor(context);
-
-  // guarda a conversa na sessão a cada mudança
-  useEffect(() => {
-    writeStorage(STORAGE_KEY, JSON.stringify(messages.slice(-40)));
-  }, [messages]);
 
   // rola até a última mensagem
   useEffect(() => {
@@ -330,6 +422,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
     setDraft('');
     setError(null);
     setBusy(true);
+    const startedAt = Date.now();
 
     try {
       const response = await fetch('/api/chat', {
@@ -352,6 +445,10 @@ export function ChatWidget({ context }: { context: ChatContext }) {
 
       const reply = responseText(payload);
       if (!reply) throw new Error('O assistente retornou uma resposta vazia.');
+      // Ritmo calmo: os pontinhos de "digitando" ficam um tempo proporcional ao tamanho da resposta
+      // (1,8 s + ~35 ms por letra, no máximo 5 s), contando o tempo que a IA já levou.
+      const pace = Math.min(1800 + reply.length * 35, 5000);
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, pace - (Date.now() - startedAt))));
       setMessages((cur) => [...cur, { role: 'assistant', content: reply, at: Date.now() }]);
     } catch (caught) {
       // a pergunta não foi respondida: sai da conversa e volta para o campo, pronta para reenviar
@@ -388,7 +485,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
     <>
       {/* Balão-convite acima do botão */}
       {nudge && !open && (
-        <div className="chat-in fixed right-5 bottom-[5.5rem] z-[100] flex max-w-[16rem] items-start gap-2 rounded-2xl border border-stone-200 bg-white py-3 pr-2 pl-3.5 text-sm text-ink shadow-xl">
+        <div className="chat-in fixed right-5 bottom-[5.5rem] z-[100] flex max-w-[16rem] items-start gap-2 rounded-3xl border border-stone-200 bg-white py-3 pr-2 pl-3.5 text-sm text-ink shadow-xl">
           <button type="button" onClick={toggle} className="flex cursor-pointer items-start gap-2.5 text-left">
             <Avatar size="size-9" />
             <span>
@@ -425,20 +522,52 @@ export function ChatWidget({ context }: { context: ChatContext }) {
       {open && (
         <section
           aria-label={`Atendimento com ${ATTENDANT.name}`}
-          className="chat-in fixed right-4 bottom-24 z-[100] flex h-[min(40rem,calc(100dvh-8rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-[28px] border border-stone-200 bg-stone-50 text-ink shadow-[0_32px_64px_-24px_rgba(14,20,17,.45)] max-sm:inset-2 max-sm:h-auto max-sm:w-auto"
+          style={{ '--cw': `${size.w}px`, '--ch': `${size.h}px`, '--cr': `${size.r}px`, '--cb': `${size.b}px` } as CSSProperties}
+          className="chat-in fixed sm:right-[var(--cr)] sm:bottom-[var(--cb)] z-[100] flex h-[min(var(--ch),calc(100dvh-1rem))] w-[min(var(--cw),calc(100vw-1rem))] flex-col overflow-hidden rounded-[32px] border border-stone-200 bg-stone-50 text-ink shadow-[0_32px_64px_-24px_rgba(14,20,17,.45)] max-sm:inset-2 max-sm:h-auto max-sm:w-auto"
         >
-          {/* Cabeçalho escuro com brilho verde */}
-          <header className="relative overflow-hidden bg-ink px-4 pt-4 pb-3 text-white">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_120%_at_0%_0%,rgba(118,186,27,.35),transparent_70%)]" />
+          {/* Alças para arrastar: 4 bordas e 4 cantos (só em telas maiores) */}
+          {HANDLES.map(([dir, place, dot]) => (
+            <button
+              key={dir}
+              type="button"
+              tabIndex={-1}
+              aria-label="Arraste para mudar o tamanho do chat"
+              title="Arraste para mudar o tamanho (duplo clique volta ao padrão)"
+              onPointerDown={(e) => startResize(e, dir)}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              onPointerCancel={endResize}
+              onDoubleClick={() => setSize(presetSize(SIZES[1]))}
+              className={`absolute z-20 grid touch-none place-items-center max-sm:hidden ${place}`}
+            >
+              {dot && <span className={`size-1.5 rounded-full ${dot}`} />}
+            </button>
+          ))}
+          {/* Cabeçalho: cartão arredondado com gradiente que se move com o tempo (ver .chat-hero no CSS) */}
+          <header className="chat-hero relative m-2 mb-0 overflow-hidden rounded-[24px] px-4 pt-4 pb-3.5 text-white shadow-[0_12px_24px_-16px_rgba(14,20,17,.7)]">
+            {/* manchas de luz que flutuam por trás do texto */}
+            <span className="chat-blob chat-blob-a" />
+            <span className="chat-blob chat-blob-b" />
+            <span className="chat-blob chat-blob-c" />
             <div className="relative flex items-center gap-3">
               <span className="relative">
                 <Avatar size="size-11" text="text-sm" />
-                <span className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full bg-brand-500 ring-2 ring-ink" />
+                <span className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full bg-brand-400 ring-2 ring-white/90" />
               </span>
               <div className="min-w-0 flex-1 leading-tight">
                 <b className="block text-[15px]">{ATTENDANT.name}</b>
-                <span className="text-xs text-white/60">{ATTENDANT.role} · online agora</span>
+                <span className="text-xs text-white/75">{ATTENDANT.role} · online agora</span>
               </div>
+              {/* Botão de tamanho: alterna Pequeno → Médio → Grande */}
+              <button
+                type="button"
+                aria-label={`Mudar o tamanho do chat para ${nextPreset.label}`}
+                title={`Tamanho: ${presetIndex >= 0 ? SIZES[presetIndex].label : "Personalizado"}. Clique para ${nextPreset.label} ou arraste as bordas`}
+                onClick={() => setSize(presetSize(nextPreset))}
+                className="grid size-9 cursor-pointer place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white max-sm:hidden"
+              >
+                <Icon name={biggest ? 'close_fullscreen' : 'open_in_full'} className="text-xl" />
+              </button>
               {!empty && (
                 <button
                   type="button"
@@ -459,10 +588,18 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                 <Icon name="close" className="text-xl" />
               </button>
             </div>
-            {/* Onde a pessoa está: a IA também recebe essa informação */}
-            <div className="relative mt-3 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/80">
-              <Icon name="location_on" fill className="text-sm text-brand-400" />
-              <span className="truncate">{contextLabel(context)}</span>
+            <div className="relative mt-3 flex items-center justify-between gap-3">
+              {/* Onde a pessoa está: a IA também recebe essa informação */}
+              <div className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
+                <Icon name="location_on" fill className="text-sm text-brand-400" />
+                <span className="truncate">{contextLabel(context)}</span>
+              </div>
+              {/* Logo da empresa */}
+              <img
+                src={LOGO}
+                alt="Tá No Jeito"
+                className="size-8 shrink-0 rounded-[10px] shadow-[0_4px_12px_-4px_rgba(0,0,0,.6)] ring-1 ring-white/25"
+              />
             </div>
           </header>
 
@@ -484,9 +621,9 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                       key={text}
                       type="button"
                       onClick={() => void send(text)}
-                      className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-stone-200 bg-white px-3.5 py-3 text-left text-sm font-medium transition hover:border-brand-200 hover:bg-brand-50"
+                      className="group flex w-full cursor-pointer items-center gap-3 rounded-3xl border border-stone-200 bg-white px-3.5 py-3 text-left text-sm font-medium transition hover:border-brand-200 hover:bg-brand-50"
                     >
-                      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 group-hover:bg-white">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700 group-hover:bg-white">
                         <Icon name={icon} className="text-lg" />
                       </span>
                       <span className="flex-1">{text}</span>
@@ -501,7 +638,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                   m.role === 'user' ? (
                     /* Mensagem do visitante: à direita, verde */
                     <div key={i} className="msg-in flex flex-col items-end">
-                      <p className="max-w-[85%] rounded-2xl rounded-br-md bg-brand-500 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-ink">
+                      <p className="max-w-[85%] rounded-3xl rounded-br-lg bg-brand-500 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-ink">
                         {m.content}
                       </p>
                       <span className="mt-1 text-[10px] text-stone-400">{hour(m.at)}</span>
@@ -511,7 +648,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                     <div key={i} className="msg-in flex items-end gap-2">
                       <Avatar size="size-7" />
                       <div className="flex max-w-[85%] flex-col items-start">
-                        <div className="rounded-2xl rounded-bl-md border border-stone-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed shadow-sm">
+                        <div className="rounded-3xl rounded-bl-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed shadow-sm">
                           <RichText text={m.content} />
                         </div>
                         <span className="mt-1 text-[10px] text-stone-400">{hour(m.at)}</span>
@@ -526,7 +663,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
             {busy && (
               <div className="msg-in mt-4 flex items-end gap-2" role="status" aria-label={`${ATTENDANT.first} está digitando`}>
                 <Avatar size="size-7" />
-                <span className="flex gap-1 rounded-2xl rounded-bl-md border border-stone-200 bg-white px-4 py-3.5 text-stone-400 shadow-sm">
+                <span className="flex gap-1 rounded-3xl rounded-bl-lg border border-stone-200 bg-white px-4 py-3.5 text-stone-400 shadow-sm">
                   <span className="chat-dot" />
                   <span className="chat-dot" />
                   <span className="chat-dot" />
@@ -537,7 +674,7 @@ export function ChatWidget({ context }: { context: ChatContext }) {
             {/* Erro, com atalho para tentar de novo */}
             {error && (
               <div
-                className="msg-in mt-4 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+                className="msg-in mt-4 flex items-start gap-2.5 rounded-3xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
                 role="alert"
               >
                 <Icon name="error" className="mt-px text-lg" />
@@ -575,8 +712,9 @@ export function ChatWidget({ context }: { context: ChatContext }) {
           )}
 
           {/* Campo de digitação */}
-          <form onSubmit={onSubmit} className="border-t border-stone-200 bg-white px-3 pt-3 pb-2.5">
-            <div className="flex items-end gap-2 rounded-2xl border border-stone-300 bg-stone-50 p-1.5 pl-3.5 transition focus-within:border-brand-700 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-50">
+          <form onSubmit={onSubmit} className="px-3 pt-2 pb-3">
+            {/* "pílula" branca flutuante, com brilho verde quando está em foco */}
+            <div className="flex items-end gap-1.5 rounded-[30px] bg-white p-1.5 pl-5 shadow-[0_8px_24px_-12px_rgba(14,20,17,.3)] ring-1 ring-stone-200 transition focus-within:shadow-[0_10px_30px_-10px_rgba(118,186,27,.6)] focus-within:ring-2 focus-within:ring-brand-500">
               <textarea
                 ref={inputRef}
                 rows={1}
@@ -585,23 +723,25 @@ export function ChatWidget({ context }: { context: ChatContext }) {
                 onKeyDown={onKeyDown}
                 maxLength={MAX_LEN}
                 aria-label="Sua mensagem"
-                placeholder="Escreva sua dúvida..."
-                className="max-h-[120px] min-w-0 flex-1 resize-none bg-transparent py-2 font-sans text-sm leading-relaxed text-ink outline-none placeholder:text-stone-400"
+                placeholder="Escreva aqui sua dúvida…"
+                className="m-0 block max-h-[120px] min-h-0 min-w-0 flex-1 resize-none appearance-none rounded-none border-0 bg-transparent px-0 py-2.5 font-sans text-[15px] leading-snug text-ink shadow-none outline-none [scrollbar-width:none] placeholder:text-stone-400 [&::-webkit-scrollbar]:hidden"
               />
+              {/* botão de enviar: bolinha verde em degradê; apagada quando não há o que enviar */}
               <button
                 type="submit"
                 disabled={busy || !draft.trim()}
                 aria-label="Enviar mensagem"
-                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-ink text-brand-400 transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-200 disabled:text-stone-400"
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-gradient-to-br from-brand-400 to-brand-500 text-ink shadow-[0_6px_14px_-4px_rgba(118,186,27,.8)] transition hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:from-stone-100 disabled:to-stone-100 disabled:text-stone-300 disabled:shadow-none disabled:hover:scale-100"
               >
-                <Icon name="arrow_upward" className="text-xl" />
+                <Icon name="arrow_upward" className="text-[22px]" />
               </button>
             </div>
-            <p className="mt-2 flex items-center justify-between gap-2 px-1 text-[11px] text-stone-400">
+            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11px] text-stone-400">
+              <Icon name="auto_awesome" className="text-[13px] text-brand-700" />
               <span>Atendimento com IA: pode errar. Não envie dados pessoais.</span>
               {draft.length > MAX_LEN - 300 && (
-                <span>
-                  {draft.length}/{MAX_LEN}
+                <span className="font-medium text-stone-500">
+                  · {draft.length}/{MAX_LEN}
                 </span>
               )}
             </p>
