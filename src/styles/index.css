@@ -152,6 +152,24 @@
   .hero-bob {
     animation: hero-bob 1.6s ease-in-out infinite;
   }
+
+  /* ---- "Várias ferramentas → um só sistema" (Landing → ToolsMerge) ---- */
+  /* cada ferramenta aparece (d1) e depois voa para o centro, encolhendo (d2) */
+  .merge-chip {
+    animation:
+      merge-in 0.5s ease-out backwards,
+      merge-go 0.9s cubic-bezier(0.6, 0, 0.35, 1) both,
+      merge-out 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+    animation-delay: var(--d1), var(--d2), var(--d3);
+  }
+  .merge-logo {
+    opacity: 0;
+    animation: merge-logo 1.9s ease-out both;
+  }
+  .merge-text {
+    opacity: 0;
+    animation: merge-text 1.5s ease-out both;
+  }
   .hero-drop {
     animation: hero-drop 0.9s cubic-bezier(0.3, 1, 0.4, 1) backwards;
   }
@@ -171,6 +189,9 @@
     animation: hero-live 1.8s ease-in-out infinite;
   }
   @media (prefers-reduced-motion: reduce) {
+    .merge-chip,
+    .merge-logo,
+    .merge-text,
     .hero-bar,
     .hero-emerge,
     .hero-phone,
@@ -265,6 +286,72 @@
   }
   45% {
     background-color: #f59e0b;
+  }
+}
+
+/* a ferramenta aparece no ponto de partida */
+@keyframes merge-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* voa até o centro, gira um pouco, encolhe e some dentro da logo */
+@keyframes merge-go {
+  from {
+    transform: translate(var(--sx), var(--sy));
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--cx), var(--cy)) scale(0.15) rotate(10deg);
+  }
+}
+
+/* sai do centro e volta para o seu lugar na fileira */
+@keyframes merge-out {
+  from {
+    opacity: 0;
+    transform: translate(var(--cx), var(--cy)) scale(0.15);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes merge-logo {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  35%,
+  65% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes merge-text {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  25%,
+  65% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
   }
 }
 

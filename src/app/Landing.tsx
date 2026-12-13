@@ -10,7 +10,7 @@
  *   6. Chamada final + rodapé
  * Os textos ficam em content.ts.
  */
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AUDIENCES, COMPARE, FLOW, TOOLS, TRUST } from './content';
 import { Icon } from './Icon';
 import { href } from './route';
@@ -294,6 +294,181 @@ function HeroMock() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// "VÁRIAS FERRAMENTAS → UM SÓ SISTEMA" (animação ao chegar nesta parte da página)
+// Os próprios chips da linha "Substitui:" é que se movem (sem cópia, sem corte):
+//      0  saem espalhados pela área
+//    900  voam para o centro, um atrás do outro
+//   1700  a logo do Tá No Jeito nasce no centro
+//   3000  a logo some e os chips se redistribuem na ordem, na fileira de sempre
+//   4700  a área recolhe e aparecem "Substitui:", a seta e "Um só sistema"
+// ---------------------------------------------------------------------------
+const MERGE_END = 4700;
+/** Altura da área enquanto a animação roda. */
+const STAGE_H = 240;
+/** Ícone de cada ferramenta (na mesma ordem de TOOLS em content.ts). */
+const TOOL_ICONS = ['point_of_sale', 'table_chart', 'menu_book', 'chat', 'two_wheeler', 'bar_chart'];
+/** Onde cada ferramenta começa: fração da largura / da altura, a partir do centro. */
+const TOOL_SPOTS: [number, number][] = [
+  [-0.34, -0.3],
+  [0, -0.38],
+  [0.34, -0.3],
+  [-0.34, 0.3],
+  [0, 0.38],
+  [0.34, 0.3],
+];
+
+/** Deslocamentos (px) de cada chip: até o centro (cx, cy) e até o ponto de partida (sx, sy). */
+type ChipGeo = { cx: number; cy: number; sx: number; sy: number };
+
+function ToolsMerge() {
+  const [enabled] = useState(() => !prefersReduced());
+  const [phase, setPhase] = useState<'wait' | 'play' | 'done'>(enabled ? 'wait' : 'done');
+  const [rowH, setRowH] = useState<number>();
+  const [geo, setGeo] = useState<ChipGeo[]>([]);
+  const box = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const chips = useRef<(HTMLSpanElement | null)[]>([]);
+
+  /** Mede onde cada chip está na fileira e quanto precisa andar até o centro. */
+  const measure = () => {
+    const r = row.current?.getBoundingClientRect();
+    if (!r) return;
+    setRowH(r.height);
+    setGeo(
+      chips.current.map((el, i) => {
+        const b = el!.getBoundingClientRect();
+        const cx = r.left + r.width / 2 - (b.left + b.width / 2);
+        const cy = r.top + r.height / 2 - (b.top + b.height / 2);
+        const [fx, fy] = TOOL_SPOTS[i % TOOL_SPOTS.length];
+        // o chip nunca sai da área (senão o nome seria cortado nas bordas)
+        const maxX = Math.max(0, r.width / 2 - b.width / 2 - 6);
+        const sx = cx + Math.max(-maxX, Math.min(maxX, fx * r.width));
+        return { cx, cy, sx, sy: cy + fy * STAGE_H };
+      }),
+    );
+  };
+
+  // acompanha a altura natural da fileira (muda quando os ícones/fontes carregam
+  // ou a janela é redimensionada); a área recolhe até ela sem cortar os nomes
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setRowH(el.getBoundingClientRect().height));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // espera a pessoa chegar nesta parte da página para começar
+  useEffect(() => {
+    const el = box.current;
+    if (phase !== 'wait' || !el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          measure();
+          setPhase('play');
+        }
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [phase]);
+
+  // no fim da animação a área recolhe e o resto da linha aparece
+  useEffect(() => {
+    if (phase !== 'play') return;
+    const id = setTimeout(() => setPhase('done'), MERGE_END);
+    return () => clearTimeout(id);
+  }, [phase]);
+
+  const playing = phase === 'play';
+  const done = phase === 'done';
+
+  return (
+    <div
+      ref={box}
+      className="relative -mx-3 mt-8 flex items-center overflow-hidden px-3 transition-[height] duration-700 ease-out"
+      style={{ height: playing ? STAGE_H : rowH }}
+    >
+      <div ref={row} className="flex w-full flex-wrap items-center gap-2 py-2 lg:flex-nowrap">
+        <span className={`shrink-0 text-sm font-semibold whitespace-nowrap text-stone-500 transition-opacity duration-700 ${done ? 'opacity-100' : 'opacity-0'}`}>
+          Substitui:
+        </span>
+        {TOOLS.map((tool, i) => {
+          const g = geo[i];
+          return (
+            <span
+              key={tool}
+              ref={(el) => {
+                chips.current[i] = el;
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border border-stone-200 bg-white px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-stone-600 shadow-sm ${
+                playing && g ? 'merge-chip' : phase === 'wait' ? 'opacity-0' : ''
+              }`}
+              style={
+                playing && g
+                  ? ({
+                      '--cx': `${g.cx}px`,
+                      '--cy': `${g.cy}px`,
+                      '--sx': `${g.sx}px`,
+                      '--sy': `${g.sy}px`,
+                      '--d1': `${i * 90}ms`,
+                      '--d2': `${900 + i * 60}ms`,
+                      '--d3': `${3000 + i * 70}ms`,
+                    } as CSSProperties)
+                  : undefined
+              }
+            >
+              <Icon name={TOOL_ICONS[i % TOOL_ICONS.length]} className="text-base text-brand-700" />
+              {/* o risco só aparece no fim: "isso o sistema substitui" */}
+              <span className={`line-through transition-colors duration-700 ${done ? 'decoration-stone-400' : 'decoration-transparent'}`}>
+                {tool}
+              </span>
+            </span>
+          );
+        })}
+        <span className={`flex shrink-0 items-center gap-2 whitespace-nowrap transition-opacity duration-700 ${done ? 'opacity-100' : 'opacity-0'}`}>
+          <Icon name="arrow_forward" className="text-xl text-stone-400" />
+          <span className="rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-white">Um só sistema</span>
+          {enabled && done && (
+            <button
+              type="button"
+              aria-label="Ver a animação de novo"
+              title="Ver a animação de novo"
+              onClick={() => {
+                measure();
+                setPhase('play');
+              }}
+              className="grid size-8 cursor-pointer place-items-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-ink"
+            >
+              <Icon name="replay" className="text-lg" />
+            </button>
+          )}
+        </span>
+      </div>
+
+      {/* logo no centro, só durante a animação */}
+      {playing && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3">
+          <span className="hero-burst absolute top-1/2 left-1/2 size-40 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand-500" style={delay(1700)} />
+          <img
+            src={LOGO}
+            alt=""
+            className="merge-logo size-24 rounded-[28px] shadow-[0_20px_50px_-12px_rgba(118,186,27,.8)] ring-1 ring-black/10"
+            style={delay(1700)}
+          />
+          <div className="merge-text text-center leading-tight" style={delay(2200)}>
+            <b className="block text-xl">Tá No Jeito</b>
+            <span className="text-sm text-stone-500">um só sistema para tudo</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Moldura padrão de uma seção: espaçamento e largura máxima. `id` serve para os links rolarem até ela. */
 function Section({ id, children, className = '' }: { id?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -437,17 +612,7 @@ export function Landing() {
             </div>
           ))}
         </div>
-        {/* Ferramentas que o sistema substitui (riscadas) → "Um só sistema" */}
-        <div className="mt-10 flex flex-wrap items-center gap-3">
-          <span className="text-sm font-semibold text-stone-500">Substitui:</span>
-          {TOOLS.map((t) => (
-            <span key={t} className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm text-stone-500 line-through decoration-stone-300">
-              {t}
-            </span>
-          ))}
-          <Icon name="arrow_forward" className="text-xl text-stone-400" />
-          <span className="rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-white">Um só sistema</span>
-        </div>
+        <ToolsMerge />
       </Section>
 
       {/* confiança */}
